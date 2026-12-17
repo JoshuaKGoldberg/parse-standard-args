@@ -134,6 +134,7 @@ export interface CliSettings<
 
 	/**
 	 * Version to print for a built-in `--version` flag, with `-v` if no option uses it.
+	 * Help text starts with it too.
 	 * Pass an object to customize its description or short alias.
 	 */
 	version?: string | VersionFlagSettings;
@@ -222,6 +223,7 @@ export function parseStandardArgv<
 					},
 				}),
 				...(settings.usage && { usage: settings.usage }),
+				...(version && { version: version.version }),
 				// Descriptions wrap to the terminal's width when printing to one.
 				...(process.stdout.isTTY && { width: process.stdout.columns }),
 			}),
