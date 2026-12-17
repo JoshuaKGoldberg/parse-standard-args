@@ -153,6 +153,8 @@ const parsed = parseStandardArgv(args, {
 });
 ```
 
+Too few or too many positionals are reported as `Missing argument: <patterns...>` or `Unexpected argument: extra`, rather than with the schema's own messages.
+
 ### `parseStandardArgv` Settings
 
 | Setting            | Type                                            | Description                                                                                                                |

@@ -1006,6 +1006,108 @@ describe(parseStandardArgv, () => {
 				warnings: [],
 			});
 		});
+
+		describe("positionals counts", () => {
+			const getIssues = (args: string[], positionals: ArgsSchema) => {
+				const parsed = parseStandardArgv(args, {
+					name: "cli",
+					options: z.object({}),
+					positionals,
+				});
+
+				return parsed.type === "error" ? parsed.issues : parsed;
+			};
+
+			it.each([
+				["zod array", z.array(z.string()).min(1).max(1)],
+				["zod tuple", z.tuple([z.string()])],
+				["arktype", type("1 <= string[] <= 1")],
+			])("reports a missing positional with %s", (_, positionals) => {
+				expect(getIssues([], positionals)).toEqual([
+					{ kind: "missing", message: "Missing argument: <args>" },
+				]);
+			});
+
+			it("uses the placeholder for a missing positional", () => {
+				expect(
+					getIssues(
+						[],
+						z.array(z.string()).min(1).meta({ placeholder: "url" }),
+					),
+				).toEqual([{ kind: "missing", message: "Missing argument: <url...>" }]);
+			});
+
+			it("uses positionalsUsage for a missing positional", () => {
+				expect(
+					parseStandardArgv([], {
+						name: "cli",
+						options: z.object({}),
+						positionals: z.array(z.string()).min(1),
+						positionalsUsage: "<file>",
+					}),
+				).toMatchObject({
+					text: "Missing argument: <file>\nRun 'cli --help' for usage.",
+				});
+			});
+
+			it.each([
+				["zod", z.array(z.string()).min(2)],
+				["arktype", type("string[] >= 2")],
+				[
+					"valibot",
+					toStandardJsonSchema(v.pipe(v.array(v.string()), v.minLength(2))),
+				],
+			])("includes counts when multiple are required with %s", (_, schema) => {
+				expect(getIssues(["a"], schema)).toEqual([
+					{
+						kind: "missing",
+						message:
+							"Missing argument: <args...> (expected at least 2, received 1)",
+					},
+				]);
+			});
+
+			it("reports each extra positional", () => {
+				expect(getIssues(["a", "b", "c"], z.tuple([z.string()]))).toEqual([
+					{ kind: "unexpected", message: "Unexpected argument: b" },
+					{ kind: "unexpected", message: "Unexpected argument: c" },
+				]);
+			});
+
+			it("reports an extra positional that was converted", () => {
+				expect(getIssues(["1", "2"], z.array(z.number()).max(1))).toEqual([
+					{ kind: "unexpected", message: "Unexpected argument: 2" },
+				]);
+			});
+
+			it("still reports invalid positionals when one is missing", () => {
+				expect(getIssues(["0"], z.array(z.number().positive()).min(2))).toEqual(
+					[
+						{
+							kind: "missing",
+							message:
+								"Missing argument: <args...> (expected at least 2, received 1)",
+						},
+						{
+							kind: "validation",
+							message: "Argument 1: Too small: expected number to be >0",
+						},
+					],
+				);
+			});
+
+			it("does not report a missing positional when the schema fills it in", () => {
+				expect(
+					getIssues(
+						[],
+						z.preprocess(
+							(value) => ((value as string[]).length ? value : ["."]),
+							z.array(z.string()).min(1),
+						),
+					),
+				).toMatchObject({ positionals: ["."], type: "values" });
+			});
+		});
 	});
 
 	describe("help text", () => {

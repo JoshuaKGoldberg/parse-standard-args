@@ -5,6 +5,23 @@ import type { ArgsIssue, ArgsSchema, OptionsDefinition } from "./types.ts";
 import { assertSyncResult } from "./assertSyncResult.ts";
 import { isArgsSchema } from "./getJsonSchema.ts";
 
+export interface PositionalsCounts {
+	/**
+	 * Most positionals the schema allows, if limited.
+	 */
+	maxItems?: number;
+
+	/**
+	 * Fewest positionals the schema allows, if any are required.
+	 */
+	minItems?: number;
+
+	/**
+	 * Usage text for positionals, such as `<patterns...>`.
+	 */
+	usage: string;
+}
+
 export type ValidationResult<Value> =
 	| { issues: ArgsIssue[]; value?: undefined }
 	| { issues?: undefined; value: Value };
@@ -63,22 +80,38 @@ export function validateOptions<Value>(
 
 /**
  * Validates parsed positional values against a positionals schema.
- * Issues for the array as a whole, such as too few items, aren't prefixed.
+ * Issues for the array as a whole aren't prefixed.
  * @param positionals Schema for the array of positional arguments.
  * @param values Parsed (but not yet validated) positional values.
+ * @param counts How many positionals are allowed, for friendlier issues about too few or too many.
  * @returns Either the validated positionals or issues explaining why they're invalid.
  */
 export function validatePositionals<Value>(
 	positionals: ArgsSchema,
 	values: unknown[],
+	counts?: PositionalsCounts,
 ): ValidationResult<Value> {
-	return validateSchema(positionals, values, (path) => {
-		const [index] = path;
+	const countIssues = counts ? getCountIssues(values, counts) : [];
+	const allowed = Math.min(values.length, counts?.maxItems ?? Infinity);
 
-		return typeof index === "number"
-			? { label: `Argument ${String(index + 1)}` }
-			: undefined;
-	});
+	const result = validateSchema<Value>(
+		positionals,
+		values,
+		(path) => {
+			const [index] = path;
+
+			return typeof index === "number"
+				? { label: `Argument ${String(index + 1)}` }
+				: undefined;
+		},
+		// Schema issues about the array's length would repeat the count issues.
+		([index]) =>
+			!countIssues.length || (typeof index === "number" && index < allowed),
+	);
+
+	return result.issues
+		? { issues: [...countIssues, ...result.issues] }
+		: result;
 }
 
 function formatFlagPath(key: string, rest: PropertyKey[]) {
@@ -92,8 +125,38 @@ function formatFlagPath(key: string, rest: PropertyKey[]) {
 	].join("");
 }
 
+function formatPositional(value: unknown) {
+	return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function getCountIssues(
+	values: unknown[],
+	{ maxItems = Infinity, minItems = 0, usage }: PositionalsCounts,
+): ArgsIssue[] {
+	if (values.length < minItems) {
+		return [
+			{
+				kind: "missing",
+				message: [
+					`Missing argument: ${usage}`,
+					minItems > 1 &&
+						` (expected at least ${String(minItems)}, received ${String(values.length)})`,
+				]
+					.filter(Boolean)
+					.join(""),
+			},
+		];
+	}
+
+	return values.slice(maxItems).map((value) => ({
+		kind: "unexpected",
+		message: `Unexpected argument: ${formatPositional(value)}`,
+	}));
+}
+
 function normalizePath(path: StandardSchemaV1.Issue["path"]): PropertyKey[] {
-	return (path ?? []).map((segment) =>
+	// ArkType's paths are an Array subclass whose .map() adds a 0 to empty ones.
+	return Array.from(path ?? [], (segment) =>
 		typeof segment === "object" ? segment.key : segment,
 	);
 }
@@ -102,6 +165,7 @@ function validateSchema<Value>(
 	schema: ArgsSchema,
 	value: unknown,
 	getTarget: (path: PropertyKey[]) => IssueTarget | undefined,
+	includesPath: (path: PropertyKey[]) => boolean = () => true,
 ): ValidationResult<Value> {
 	let result: ReturnType<ArgsSchema["~standard"]["validate"]>;
 
@@ -130,14 +194,17 @@ function validateSchema<Value>(
 	}
 
 	return {
-		issues: synced.issues.map((issue) => {
-			const target = getTarget(normalizePath(issue.path));
+		issues: synced.issues
+			.map(({ message, path }) => ({ message, path: normalizePath(path) }))
+			.filter(({ path }) => includesPath(path))
+			.map(({ message, path }) => {
+				const target = getTarget(path);
 
-			return {
-				...(target?.key && { flag: target.key }),
-				kind: "validation",
-				message: target ? `${target.label}: ${issue.message}` : issue.message,
-			};
-		}),
+				return {
+					...(target?.key && { flag: target.key }),
+					kind: "validation",
+					message: target ? `${target.label}: ${message}` : message,
+				};
+			}),
 	};
 }

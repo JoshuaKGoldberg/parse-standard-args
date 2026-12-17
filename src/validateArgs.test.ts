@@ -212,6 +212,22 @@ describe(validateOptions, () => {
 				],
 			});
 		});
+
+		it("does not label issues with a flag when an ArkType object is invalid as a whole", () => {
+			const schema = type({ "a?": "string", "b?": "string" }).narrow(
+				(value, context) =>
+					!(value.a && value.b) || context.mustBe("only one of a or b"),
+			);
+
+			const { issues } = validateOptions(schema, { a: "x", b: "y" });
+
+			expect(issues).toEqual([
+				{
+					kind: "validation",
+					message: expect.stringMatching(/^must be only one of a or b/),
+				},
+			]);
+		});
 	});
 
 	describe("with a record of schemas", () => {

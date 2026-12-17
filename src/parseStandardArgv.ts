@@ -177,6 +177,9 @@ export function parseStandardArgv<
 	assertValidShorts(flags);
 	const positionalsDescription =
 		positionals && describePositionals(positionals);
+	const positionalsUsage =
+		settings.positionalsUsage ??
+		formatPositionalsUsage(positionalsDescription ?? {});
 	const positionalKinds: PositionalKinds | undefined =
 		positionalsDescription && {
 			kinds: positionalsDescription.kinds,
@@ -217,9 +220,7 @@ export function parseStandardArgv<
 						...(positionalsDescription.description && {
 							description: positionalsDescription.description,
 						}),
-						usage:
-							settings.positionalsUsage ??
-							formatPositionalsUsage(positionalsDescription),
+						usage: positionalsUsage,
 					},
 				}),
 				...(settings.usage && { usage: settings.usage }),
@@ -244,7 +245,10 @@ export function parseStandardArgv<
 	const validatedOptions = validateOptions<Values>(options, optionValues);
 	const validatedPositionals =
 		positionals && positionalsConverted
-			? validatePositionals<PositionalValues>(positionals, raw.positionals)
+			? validatePositionals<PositionalValues>(positionals, raw.positionals, {
+					...positionalsDescription,
+					usage: positionalsUsage,
+				})
 			: ({ value: raw.positionals } as ValidationResult<PositionalValues>);
 	const validationIssues = validatedOptions.issues ?? [];
 	const parsedFlags = new Set(raw.issues.map((issue) => issue.flag));
