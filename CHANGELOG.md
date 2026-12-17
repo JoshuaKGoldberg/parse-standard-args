@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0](https://github.com/JoshuaKGoldberg/parse-standard-args/compare/0.5.0...0.6.0) (2026-12-17)
+
+### Features
+
+- only export parseStandardArgv from the main entry ([#126](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/126)) ([037994e](https://github.com/JoshuaKGoldberg/parse-standard-args/commit/037994e562ae7840d62175a4d486723c3e5c07e0)), closes [#122](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/122) [#127](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/127), references [#128](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/128) [#128](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/128) [#1](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/1)
+
 ## [0.5.0](https://github.com/JoshuaKGoldberg/parse-standard-args/compare/0.4.0...0.5.0) (2026-12-17)
 
 ### Features

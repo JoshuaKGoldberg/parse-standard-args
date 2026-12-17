@@ -1,6 +1,6 @@
 {
 	"name": "parse-standard-args",
-	"version": "0.5.0",
+	"version": "0.6.0",
 	"description": "Parses CLI args with node:util parseArgs and a Standard Schema, with friendly errors and generated help. 🎛️",
 	"keywords": [
 		"cli",
