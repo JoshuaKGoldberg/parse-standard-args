@@ -4,11 +4,7 @@ import * as v from "valibot";
 import { describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 
-import {
-	getJsonSchema,
-	getSupplementalJsonSchemas,
-	isArgsSchema,
-} from "./getJsonSchema.ts";
+import { getJsonSchema, getSupplementalJsonSchemas } from "./getJsonSchema.ts";
 
 describe(getJsonSchema, () => {
 	it("returns the input JSON Schema when the schema implements Standard JSON Schema", () => {
@@ -134,26 +130,6 @@ describe(getJsonSchema, () => {
 		).toThrowErrorMatchingInlineSnapshot(
 			`[TypeError: Schemas from legacy must implement Standard JSON Schema (https://standardschema.dev/json-schema) to be used as CLI args.]`,
 		);
-	});
-});
-
-describe(isArgsSchema, () => {
-	it("returns true when given an object schema", () => {
-		expect(isArgsSchema(z.string())).toBe(true);
-	});
-
-	it("returns true when given a callable schema", () => {
-		expect(isArgsSchema(type("string"))).toBe(true);
-	});
-
-	it("returns false when given a record of schemas", () => {
-		expect(isArgsSchema({ name: z.string() })).toBe(false);
-	});
-
-	it("returns false when given a non-object", () => {
-		expect(isArgsSchema(null)).toBe(false);
-		expect(isArgsSchema("~standard")).toBe(false);
-		expect(isArgsSchema(() => undefined)).toBe(false);
 	});
 });
 

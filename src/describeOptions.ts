@@ -2,14 +2,12 @@ import type {
 	ArgsSchema,
 	FlagDescriptor,
 	FlagValueType,
-	OptionsDefinition,
 	ValueDescription,
 } from "./types.ts";
 
 import {
 	getJsonSchema,
 	getSupplementalJsonSchemas,
-	isArgsSchema,
 	type JsonSchema,
 } from "./getJsonSchema.ts";
 
@@ -20,51 +18,29 @@ interface TypeDescription extends ValueDescription {
 type ValueCategory = "boolean" | "number" | "other" | "string";
 
 /**
- * Describes each flag in an options definition, using its JSON Schema.
- * @param options Either one object schema, or a record of per-flag schemas.
+ * Describes each flag in an options schema, using its JSON Schema.
+ * @param options Schema for an object of flags.
  * @returns One descriptor per flag, in declaration order.
  */
-export function describeOptions(options: OptionsDefinition): FlagDescriptor[] {
-	if (isArgsSchema(options)) {
-		const root = getJsonSchema(options);
-		const object = getObjectSchema(root, root);
+export function describeOptions(options: ArgsSchema): FlagDescriptor[] {
+	const root = getJsonSchema(options);
+	const object = getObjectSchema(root, root);
 
-		if (!object) {
-			throw new TypeError(
-				`Options schemas must describe an object of flags, such as z.object({ ... }), but the schema from ${options["~standard"].vendor} doesn't. Unions, intersections, and other non-object schemas aren't supported.`,
-			);
-		}
-
-		const properties = (object.properties ?? {}) as Record<string, JsonSchema>;
-		const required = new Set((object.required ?? []) as string[]);
-		const getSupplementalDefault = createSupplementalDefaultGetter(
-			options,
-			(supplemental) =>
-				getObjectSchema(supplemental, supplemental)?.properties as
-					Record<string, JsonSchema> | undefined,
-		);
-
-		return Object.entries(properties).map(([key, property]) =>
-			describeFlag(key, property, root, required.has(key), () =>
-				getSupplementalDefault(key),
-			),
+	if (!object) {
+		throw new TypeError(
+			`Options schemas must describe an object of flags, such as z.object({ ... }), but the schema from ${options["~standard"].vendor} doesn't. Unions, intersections, and other non-object schemas aren't supported.`,
 		);
 	}
 
-	return Object.entries(options).map(([key, schema]) => {
-		const root = getJsonSchema(schema);
-		const getSupplementalDefault = createSupplementalDefaultGetter(
-			schema,
-			(supplemental) => ({ [key]: supplemental }),
-		);
+	const properties = (object.properties ?? {}) as Record<string, JsonSchema>;
+	const required = new Set((object.required ?? []) as string[]);
+	const getSupplementalDefault = createSupplementalDefaultGetter(options);
 
-		return {
-			...describeFlag(key, root, root, isRequiredSchema(schema), () =>
-				getSupplementalDefault(key),
-			),
-			schema,
-		};
-	});
+	return Object.entries(properties).map(([key, property]) =>
+		describeFlag(key, property, root, required.has(key), () =>
+			getSupplementalDefault(key),
+		),
+	);
 }
 
 /**
@@ -100,19 +76,16 @@ export function describePositionals(positionals: ArgsSchema) {
 	};
 }
 
-function createSupplementalDefaultGetter(
-	schema: ArgsSchema,
-	getProperties: (
-		supplemental: JsonSchema,
-	) => Record<string, JsonSchema> | undefined,
-) {
+function createSupplementalDefaultGetter(schema: ArgsSchema) {
 	let supplementals: JsonSchema[] | undefined;
 
 	return (key: string) => {
 		supplementals ??= getSupplementalJsonSchemas(schema);
 
 		for (const supplemental of supplementals) {
-			const property = getProperties(supplemental)?.[key];
+			const properties = getObjectSchema(supplemental, supplemental)
+				?.properties as Record<string, JsonSchema> | undefined;
+			const property = properties?.[key];
 			const merged = property && mergeWrappers(property, supplemental);
 
 			if (merged && "default" in merged) {
@@ -368,25 +341,6 @@ function getValueCategory(value: unknown): ValueCategory {
 	return type === "boolean" || type === "number" || type === "string"
 		? type
 		: "other";
-}
-
-function isRequiredSchema(schema: ArgsSchema) {
-	let result: ReturnType<ArgsSchema["~standard"]["validate"]>;
-
-	try {
-		result = schema["~standard"].validate(undefined);
-	} catch {
-		// A schema that throws for a missing value certainly doesn't accept one.
-		return true;
-	}
-
-	if (result instanceof Promise) {
-		// Promises are reported as a TypeError once the flag is validated.
-		result.catch(() => undefined);
-		return false;
-	}
-
-	return !!result.issues;
 }
 
 /**

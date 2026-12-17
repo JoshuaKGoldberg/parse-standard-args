@@ -1,10 +1,10 @@
+import type { StandardSchemaV1 } from "@standard-schema/spec";
+
 import type {
 	ArgsIssue,
 	ArgsSchema,
 	FlagDescriptor,
-	InferOptions,
 	InferPositionals,
-	OptionsDefinition,
 } from "./types.ts";
 
 import { describeOptions, describePositionals } from "./describeOptions.ts";
@@ -75,7 +75,7 @@ export interface CliParseVersion {
 }
 
 export interface CliSettings<
-	Options extends OptionsDefinition,
+	Options extends ArgsSchema,
 	Positionals extends ArgsSchema | undefined,
 > {
 	/**
@@ -105,7 +105,7 @@ export interface CliSettings<
 	name: string;
 
 	/**
-	 * Either one object schema, or a record of per-flag schemas.
+	 * Schema for an object of flags.
 	 */
 	options: Options;
 
@@ -154,13 +154,16 @@ export interface VersionFlagSettings extends BuiltinFlagSettings {
  * @returns Parsed values and positionals, or help, version, or error text.
  */
 export function parseStandardArgv<
-	Options extends OptionsDefinition,
+	Options extends ArgsSchema,
 	Positionals extends ArgsSchema | undefined = undefined,
 >(
 	args: string[],
 	settings: CliSettings<Options, Positionals>,
-): CliParseResult<InferOptions<Options>, InferPositionals<Positionals>> {
-	type Values = InferOptions<Options>;
+): CliParseResult<
+	StandardSchemaV1.InferOutput<Options>,
+	InferPositionals<Positionals>
+> {
+	type Values = StandardSchemaV1.InferOutput<Options>;
 	type PositionalValues = InferPositionals<Positionals>;
 
 	const { help = true, name, options, positionals } = settings;
