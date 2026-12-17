@@ -64,17 +64,47 @@ describe(parseStandardArgv, () => {
 		it("lists option flags followed by built-in flags in help text", () => {
 			expect(getHelpText({ name: "cli", options, version: "1.2.3" }))
 				.toMatchInlineSnapshot(`
-				"Usage: cli [options]
+					"cli 1.2.3
 
-				Options:
-				      --bandwidth <integer>         Max requests (default: 6)
-				      --[no-]color                  (default: true)
-				  -d, --dryRun
-				      --owner <string>              Repository owner (required)
-				      --reason <author|subscribed>  (default: ["subscribed"], repeatable)
-				  -h, --help                        Show this help message
-				  -v, --version                     Show the version number"
-			`);
+					Usage: cli [options]
+
+					Options:
+					      --bandwidth <integer>         Max requests (default: 6)
+					      --[no-]color                  (default: true)
+					  -d, --dryRun
+					      --owner <string>              Repository owner (required)
+					      --reason <author|subscribed>  (default: ["subscribed"], repeatable)
+					  -h, --help                        Show this help message
+					  -v, --version                     Show the version number"
+				`);
+		});
+
+		it.each([
+			[["--help"]],
+			[["--help", "--version"]],
+			[["--version", "--help"]],
+		])("starts help text with the version when given %j", (args) => {
+			expect(
+				parseStandardArgv(args, {
+					description: "Does things.",
+					name: "cli",
+					options: z.object({}),
+					version: "1.2.3",
+				}),
+			).toEqual({
+				text: [
+					"cli 1.2.3",
+					"",
+					"Usage: cli [options]",
+					"",
+					"Does things.",
+					"",
+					"Options:",
+					"  -h, --help     Show this help message",
+					"  -v, --version  Show the version number",
+				].join("\n"),
+				type: "help",
+			});
 		});
 
 		it("does not include a version flag when no version is given", () => {
@@ -92,7 +122,9 @@ describe(parseStandardArgv, () => {
 					version: "1.2.3",
 				}),
 			).toMatchInlineSnapshot(`
-				"Usage: cli [options]
+				"cli 1.2.3
+
+				Usage: cli [options]
 
 				Options:
 				  -h, --host <string>
@@ -111,7 +143,9 @@ describe(parseStandardArgv, () => {
 					version: { short: false, version: "1.2.3" },
 				}),
 			).toMatchInlineSnapshot(`
-				"Usage: cli [options]
+				"cli 1.2.3
+
+				Usage: cli [options]
 
 				Options:
 				  --help     Show this help message
@@ -128,7 +162,9 @@ describe(parseStandardArgv, () => {
 					version: "1.2.3",
 				}),
 			).toMatchInlineSnapshot(`
-				"Usage: cli [options]
+				"cli 1.2.3
+
+				Usage: cli [options]
 
 				Options:
 				  -v, --help     Show this help message
@@ -312,7 +348,9 @@ describe(parseStandardArgv, () => {
 
 			expect(result.type).toBe("help");
 			expect(result.type === "help" && result.text).toMatchInlineSnapshot(`
-				"Usage: cli [options]
+				"cli 1.2.3
+
+				Usage: cli [options]
 
 				Does things.
 
@@ -1115,7 +1153,9 @@ describe(parseStandardArgv, () => {
 			});
 
 			expect(helpText).toMatchInlineSnapshot(`
-				"Usage: cli [options]
+				"cli 1.2.3
+
+				Usage: cli [options]
 
 				Options:
 				  -?, --help     Print help

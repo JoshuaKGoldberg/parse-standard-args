@@ -37,6 +37,11 @@ export interface FormatHelpSettings {
 	usage?: string;
 
 	/**
+	 * Version of the CLI, printed after its name at the start.
+	 */
+	version?: string;
+
+	/**
 	 * Maximum line width to wrap option descriptions to, such as the terminal's columns.
 	 */
 	width?: number;
@@ -55,7 +60,7 @@ export interface PositionalsHelp {
 }
 
 /**
- * Formats plain-text help for a CLI: usage, description, options, and examples.
+ * Formats plain-text help for a CLI: version, usage, description, options, and examples.
  * @param settings The CLI's name, flags, and other metadata.
  * @returns Help text, ready to be printed.
  */
@@ -68,6 +73,7 @@ export function formatHelp(settings: FormatHelpSettings) {
 		name,
 		positionals,
 		usage,
+		version,
 		width: maximumWidth,
 	} = settings;
 	const visibleFlags = flags.filter((flag) => !flag.hidden);
@@ -79,6 +85,7 @@ export function formatHelp(settings: FormatHelpSettings) {
 	const width = Math.max(...rows.map(([usage]) => usage.length));
 
 	return [
+		version && `${name} ${version}\n`,
 		`Usage: ${[name, usage ?? [visibleFlags.length && "[options]", positionals?.usage].filter(Boolean).join(" ")].filter(Boolean).join(" ")}`,
 		description && `\n${description}`,
 		positionals?.description &&

@@ -72,6 +72,8 @@ Run 'greet --help' for usage.
 
 ```plaintext
 $ greet --help
+greet 1.0.0
+
 Usage: greet [options]
 
 Greets people from the command-line. 👋
@@ -165,7 +167,7 @@ const parsed = parseStandardArgv(args, {
 | `positionalsUsage` | `string`                                        | Usage text for positionals in help (default: from the schema's `placeholder`).                                             |
 | `strict`           | `boolean` or `"warn"`                           | Whether unknown flags and unexpected positionals are errors (default: `true`); `"warn"` ignores them but reports warnings. |
 | `usage`            | `string`                                        | Usage text after the name in help, such as `[--dry-run] <patterns...>`.                                                    |
-| `version`          | `string` or `{ version, description?, short? }` | Version to print for `--version`, with `-v` if no option uses it.                                                          |
+| `version`          | `string` or `{ version, description?, short? }` | Version to print for `--version`, with `-v` if no option uses it, and at the start of help text.                           |
 
 With `strict: false` or `"warn"`, unknown flags are collected into `unknown`.
 If no `positionals` schema is given, an unknown flag takes the next arg as its value (unless it looks like a flag), as in `--old-flag value` for `{ "old-flag": "value" }`.
