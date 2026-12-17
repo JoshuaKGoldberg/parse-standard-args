@@ -160,7 +160,7 @@ const parsed = parseStandardArgv(args, {
 | `footer`           | `string`                                        | Text printed at the end of help text, such as a link to docs.                                                              |
 | `help`             | `boolean` or `{ description?, short? }`         | Whether to add `--help`, with `-h` if no option uses it (default: `true`).                                                 |
 | `name`             | `string`                                        | Name of the CLI, as typed to run it. **Required.**                                                                         |
-| `options`          | schema or `Record<string, schema>`              | Either one object schema, or a record of per-flag schemas. **Required.**                                                   |
+| `options`          | schema                                          | Schema for an object of flags. **Required.**                                                                               |
 | `positionals`      | schema                                          | Schema for the array of positionals; if omitted, none are allowed.                                                         |
 | `positionalsUsage` | `string`                                        | Usage text for positionals in help (default: from the schema's `placeholder`).                                             |
 | `strict`           | `boolean` or `"warn"`                           | Whether unknown flags and unexpected positionals are errors (default: `true`); `"warn"` ignores them but reports warnings. |
@@ -182,37 +182,6 @@ Each issue has a `message` ready to print, the `flag` it's for (if any), and a `
 A flag is reported as `--flag is required.` (`"missing"`) only if it wasn't provided and the schema rejects it being missing, so schemas that fill in missing values, such as with `z.preprocess`, work as expected.
 
 Use `formatIssues(warnings)` to print warnings when `strict` is `"warn"`.
-
-### Prompts
-
-`parse-standard-args/prompts` prompts with [`@clack/prompts`](https://www.npmjs.com/package/@clack/prompts) for flags that weren't provided.
-Install `@clack/prompts` to use it:
-
-```ts
-import {
-	describeOptions,
-	parseRawArgs,
-	promptForOptions,
-} from "parse-standard-args/prompts";
-
-const flags = describeOptions(options);
-const { values } = parseRawArgs({ args, flags });
-const result = await promptForOptions({ flags, values });
-
-if (!result.cancelled) {
-	// result.completed: provided and prompted values together
-}
-```
-
-Visible flags are prompted for if they're required or have a default to confirm; hidden flags never are.
-Booleans are prompted with a confirm, enums and literals with a select (or a multiselect for repeatable flags), and everything else with text input.
-Repeatable flags accept comma-separated text, as in `a, b`.
-
-`completed` and `prompted` hold values as entered, ready to be validated with `validateOptions` like parsed args.
-Pass `parse: true` to store each flag's schema output, such as transformed values, instead.
-
-Flags from a record of per-flag schemas are validated as they're entered, and prompted again if their schema rejects the value.
-Flags from one object schema can't be validated individually, so validate `completed` afterwards.
 
 ### TypeScript
 

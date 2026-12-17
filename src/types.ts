@@ -116,11 +116,6 @@ export interface FlagDescriptor {
 	required: boolean;
 
 	/**
-	 * The flag's own schema, when options were given as a record of schemas.
-	 */
-	schema?: ArgsSchema;
-
-	/**
 	 * Single-character alias, from `.meta({ short })`.
 	 */
 	short?: string;
@@ -138,50 +133,6 @@ export type ValueDescription = Pick<
 	FlagDescriptor,
 	"choices" | "kind" | "types"
 >;
-
-/**
- * CLI options: either one object schema, or a record of per-flag schemas.
- */
-export type OptionsDefinition = ArgsSchema | OptionsShape;
-
-/**
- * A record of per-flag schemas.
- */
-export type OptionsShape = Record<string, ArgsSchema>;
-
-/**
- * The validated values produced by an options definition.
- */
-export type InferOptions<Options extends OptionsDefinition> =
-	Options extends ArgsSchema
-		? StandardSchemaV1.InferOutput<Options>
-		: InferOptionsShape<Options>;
-
-/**
- * The validated values produced by a record of per-flag schemas.
- * Flags whose output may be undefined are optional.
- */
-type InferOptionsShape<Options> = Simplify<
-	{
-		[
-			Key in keyof Options as undefined extends InferShapeOutput<Options[Key]>
-				? Key
-				: never
-		]?: InferShapeOutput<Options[Key]>;
-	} & {
-		[
-			Key in keyof Options as undefined extends InferShapeOutput<Options[Key]>
-				? never
-				: Key
-		]: InferShapeOutput<Options[Key]>;
-	}
->;
-
-type InferShapeOutput<Schema> = Schema extends ArgsSchema
-	? StandardSchemaV1.InferOutput<Schema>
-	: never;
-
-type Simplify<Value> = { [Key in keyof Value]: Value[Key] } & {};
 
 /**
  * The validated values produced by an optional positionals schema.

@@ -713,104 +713,6 @@ describe(describeOptions, () => {
 		});
 	});
 
-	describe("with a record of schemas", () => {
-		it("describes each schema as a flag with its schema attached", () => {
-			const options = {
-				bandwidth: z.number().default(6).describe("Max requests"),
-				name: z.string(),
-				tags: z.array(z.string()).optional(),
-			};
-
-			expect(describeOptions(options)).toEqual([
-				{
-					default: 6,
-					description: "Max requests",
-					key: "bandwidth",
-					kind: "number",
-					multiple: false,
-					required: false,
-					schema: options.bandwidth,
-				},
-				{
-					key: "name",
-					kind: "string",
-					multiple: false,
-					required: true,
-					schema: options.name,
-				},
-				{
-					key: "tags",
-					kind: "string",
-					multiple: true,
-					required: false,
-					schema: options.tags,
-				},
-			]);
-		});
-
-		it("describes a flag as optional when its schema accepts undefined without a default", () => {
-			const options = { maybe: z.string().optional().meta({ short: "m" }) };
-
-			expect(describeOptions(options)).toEqual([
-				{
-					key: "maybe",
-					kind: "string",
-					multiple: false,
-					required: false,
-					schema: options.maybe,
-					short: "m",
-				},
-			]);
-		});
-
-		it("describes a flag as required when its schema throws for undefined", () => {
-			const schema = z.string();
-			const options = {
-				name: {
-					"~standard": {
-						...schema["~standard"],
-						validate: () => {
-							throw new Error("Missing");
-						},
-					},
-				},
-			};
-
-			expect(describeOptions(options)).toEqual([
-				{
-					key: "name",
-					kind: "string",
-					multiple: false,
-					required: true,
-					schema: options.name,
-				},
-			]);
-		});
-
-		it("describes a flag as optional when its schema validates asynchronously", () => {
-			const later = z.string();
-			const options = {
-				later: {
-					"~standard": {
-						...later["~standard"],
-						validate: async (value: unknown) =>
-							later["~standard"].validate(value),
-					},
-				},
-			};
-
-			expect(describeOptions(options)).toEqual([
-				{
-					key: "later",
-					kind: "string",
-					multiple: false,
-					required: false,
-					schema: options.later,
-				},
-			]);
-		});
-	});
-
 	describe("with a Valibot schema", () => {
 		it("describes flags when the schema is converted with toStandardJsonSchema", () => {
 			expect(
@@ -943,31 +845,6 @@ describe(describeOptions, () => {
 				[{ key: "count", kind: "number", multiple: false, required: true }],
 			);
 		});
-
-		it("reads a default from the output JSON Schema when a record schema's input lacks it", () => {
-			const schema = {
-				"~standard": {
-					jsonSchema: {
-						input: () => ({ type: "number" }),
-						output: () => ({ default: 3, type: "number" }),
-					},
-					validate: () => ({ value: 3 }),
-					vendor: "test",
-					version: 1 as const,
-				},
-			};
-
-			expect(describeOptions({ count: schema })).toEqual([
-				{
-					default: 3,
-					key: "count",
-					kind: "number",
-					multiple: false,
-					required: false,
-					schema,
-				},
-			]);
-		});
 	});
 
 	it.each([
@@ -1032,14 +909,6 @@ describe(describeOptions, () => {
 				"Schemas from legacy must implement Standard JSON Schema (https://standardschema.dev/json-schema) to be used as CLI args.",
 			),
 		);
-	});
-
-	it("throws a helpful TypeError when a record's schema does not implement Standard JSON Schema", () => {
-		const schema = {
-			"~standard": { validate: vi.fn(), vendor: "legacy", version: 1 },
-		};
-
-		expect(() => describeOptions({ name: schema as never })).toThrow(TypeError);
 	});
 });
 

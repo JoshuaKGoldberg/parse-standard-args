@@ -70,16 +70,3 @@ export function getSupplementalJsonSchemas(schema: ArgsSchema): JsonSchema[] {
 
 	return schemas;
 }
-
-/**
- * @param value Any value.
- * @returns Whether the value is a Standard Schema.
- */
-export function isArgsSchema(value: unknown): value is ArgsSchema {
-	// ArkType schemas are callable functions, not plain objects.
-	return (
-		(typeof value === "function" ||
-			(typeof value === "object" && value !== null)) &&
-		"~standard" in value
-	);
-}

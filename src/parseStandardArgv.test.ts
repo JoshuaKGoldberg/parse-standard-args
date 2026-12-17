@@ -5,7 +5,7 @@ import * as v from "valibot";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as z from "zod";
 
-import type { ArgsSchema, OptionsDefinition } from "./types.ts";
+import type { ArgsSchema } from "./types.ts";
 
 import { type CliSettings, parseStandardArgv } from "./parseStandardArgv.ts";
 
@@ -18,7 +18,7 @@ const options = z.object({
 });
 
 function getHelpText(
-	settings: CliSettings<OptionsDefinition, ArgsSchema | undefined>,
+	settings: CliSettings<ArgsSchema, ArgsSchema | undefined>,
 ) {
 	const result = parseStandardArgv(["--help"], settings);
 
@@ -242,28 +242,6 @@ describe(parseStandardArgv, () => {
 					owner: "me",
 					reason: ["author", "subscribed"],
 				},
-				warnings: [],
-			});
-		});
-
-		it("returns values when options are a record of schemas", () => {
-			expect(
-				parseStandardArgv(["--name", "Josh", "--pattern", "^a"], {
-					name: "cli",
-					options: {
-						count: z.number().default(1),
-						name: z.string(),
-						pattern: z
-							.string()
-							.optional()
-							.transform((value) => value && new RegExp(value)),
-					},
-				}),
-			).toEqual({
-				positionals: [],
-				type: "values",
-				unknown: {},
-				values: { count: 1, name: "Josh", pattern: /^a/ },
 				warnings: [],
 			});
 		});
@@ -584,22 +562,6 @@ describe(parseStandardArgv, () => {
 			});
 		});
 
-		it("reports a required flag once when it is missing from a record of schemas", () => {
-			expect(
-				parseStandardArgv(["--other", "x"], {
-					name: "cli",
-					options: { name: z.string(), other: z.string() },
-				}),
-			).toEqual({
-				issues: [
-					{ flag: "name", kind: "missing", message: "--name is required." },
-				],
-				text: "--name is required.\nRun 'cli --help' for usage.",
-				type: "error",
-				warnings: [],
-			});
-		});
-
 		it("reports only the parse issue when a required flag is missing its value", () => {
 			expect(parseStandardArgv(["--owner"], { name: "cli", options })).toEqual({
 				issues: [
@@ -789,21 +751,6 @@ describe(parseStandardArgv, () => {
 				type: "values",
 				values: { constructor: "a", toString: "b" },
 			});
-		});
-
-		it("returns values when a record of schemas has a flag named __proto__", () => {
-			const options = Object.fromEntries([
-				["__proto__", z.object({ polluted: z.boolean() })],
-			]) as Record<string, z.ZodType>;
-			const result = parseStandardArgv(["--__proto__", '{"polluted":true}'], {
-				name: "cli",
-				options,
-			});
-
-			expect(result.type === "values" && Object.entries(result.values)).toEqual(
-				[["__proto__", { polluted: true }]],
-			);
-			expect(({} as Record<string, unknown>).polluted).toBeUndefined();
 		});
 
 		it("includes warnings when an error is returned and strict is warn", () => {
