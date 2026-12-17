@@ -178,20 +178,10 @@ If positionals are allowed, there's no way to tell whether that arg was meant as
 - `{ type: "help", text }`: `--help` was given.
 - `{ type: "version", text }`: `--version` was given.
 
-Use `formatIssues(warnings)` to print warnings when `strict` is `"warn"`.
-
-### Lower-Level APIs
-
-For CLIs that need more control, such as prompting for missing values before validation, the building blocks are exported too:
-
-- `describeOptions(options)`: describes each flag from its schema
-- `parseRawArgs({ args, flags, positionals?, strict? })`: parses and converts args without validating them
-- `validateOptions(options, values)` / `validatePositionals(schema, values)`: validates values, reporting issues per flag
-- `formatHelp(...)`, `formatFlagUsage(flag)`, `formatFlagDescription(flag)`, `formatFlagType(flag)`: help text pieces
-- `formatIssues(issues)` and `getClosestFlag(flag, knownFlags)`: friendly errors and "did you mean" suggestions
-
 Each issue has a `message` ready to print, the `flag` it's for (if any), and a `kind` for styling or handling it yourself: `"invalid"`, `"missing"`, `"unexpected"`, `"unknown"`, or `"validation"`.
 A flag is reported as `--flag is required.` (`"missing"`) only if it wasn't provided and the schema rejects it being missing, so schemas that fill in missing values, such as with `z.preprocess`, work as expected.
+
+Use `formatIssues(warnings)` to print warnings when `strict` is `"warn"`.
 
 ### Prompts
 
@@ -199,8 +189,11 @@ A flag is reported as `--flag is required.` (`"missing"`) only if it wasn't prov
 Install `@clack/prompts` to use it:
 
 ```ts
-import { describeOptions, parseRawArgs } from "parse-standard-args";
-import { promptForOptions } from "parse-standard-args/prompts";
+import {
+	describeOptions,
+	parseRawArgs,
+	promptForOptions,
+} from "parse-standard-args/prompts";
 
 const flags = describeOptions(options);
 const { values } = parseRawArgs({ args, flags });

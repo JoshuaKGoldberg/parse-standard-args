@@ -6,7 +6,6 @@ import type { FlagDescriptor, FlagKind } from "./types.ts";
 import { describeOptions } from "./describeOptions.ts";
 import {
 	formatFlagDescription,
-	formatFlagType,
 	formatFlagUsage,
 	formatHelp,
 } from "./formatHelp.ts";
@@ -455,66 +454,5 @@ describe(formatFlagDescription, () => {
 				}),
 			),
 		).toBe("Tags (required, default: none, repeatable)");
-	});
-});
-
-describe(formatFlagType, () => {
-	it("returns the kind when the flag has no choices", () => {
-		expect(formatFlagType(createFlag("count", "integer"))).toBe("integer");
-	});
-
-	it("returns an array of the kind when the flag is multiple", () => {
-		expect(
-			formatFlagType(createFlag("tags", "string", { multiple: true })),
-		).toBe("string[]");
-	});
-
-	it("returns a union of choices and types when the flag is mixed", () => {
-		expect(
-			formatFlagType(
-				createFlag("concurrency", "mixed", {
-					choices: ["auto"],
-					types: ["number"],
-				}),
-			),
-		).toBe('"auto" | number');
-		expect(
-			formatFlagType(
-				createFlag("values", "mixed", {
-					multiple: true,
-					types: ["number", "boolean"],
-				}),
-			),
-		).toBe("(number | boolean)[]");
-		expect(
-			formatFlagType(
-				createFlag("values", "mixed", { choices: ["a", 1], types: [] }),
-			),
-		).toBe('"a" | 1');
-	});
-
-	it("returns a union of choices when the flag has choices", () => {
-		expect(
-			formatFlagType(createFlag("level", "string", { choices: ["low", 1] })),
-		).toBe('"low" | 1');
-	});
-
-	it("returns a parenthesized array of choices when the flag is multiple with choices", () => {
-		expect(
-			formatFlagType(
-				createFlag("level", "string", {
-					choices: ["low", "high"],
-					multiple: true,
-				}),
-			),
-		).toBe('("low" | "high")[]');
-	});
-
-	it("returns an array of the single choice when the flag is multiple with one choice", () => {
-		expect(
-			formatFlagType(
-				createFlag("level", "string", { choices: ["low"], multiple: true }),
-			),
-		).toBe('"low"[]');
 	});
 });
