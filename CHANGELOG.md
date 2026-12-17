@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/JoshuaKGoldberg/parse-standard-args/compare/0.3.0...0.4.0) (2026-12-17)
+
+### Features
+
+- always include the version in help text ([#124](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/124)) ([5e93c15](https://github.com/JoshuaKGoldberg/parse-standard-args/commit/5e93c15d53036fcba05891294db337224efd9f19)), closes [#121](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/121)
+
 ## [0.3.0](https://github.com/JoshuaKGoldberg/parse-standard-args/compare/0.2.0...0.3.0) (2026-11-18)
 
 ### Features
