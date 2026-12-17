@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0](https://github.com/JoshuaKGoldberg/parse-standard-args/compare/0.4.0...0.5.0) (2026-12-17)
+
+### Features
+
+- friendlier errors for too few or too many positionals ([#125](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/125)) ([65628d1](https://github.com/JoshuaKGoldberg/parse-standard-args/commit/65628d1703bd5971c242eb56a588ca98f6005022)), closes [#123](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/123)
+
 ## [0.4.0](https://github.com/JoshuaKGoldberg/parse-standard-args/compare/0.3.0...0.4.0) (2026-12-17)
 
 ### Features
