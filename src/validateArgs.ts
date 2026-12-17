@@ -1,9 +1,8 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
-import type { ArgsIssue, ArgsSchema, OptionsDefinition } from "./types.ts";
+import type { ArgsIssue, ArgsSchema } from "./types.ts";
 
 import { assertSyncResult } from "./assertSyncResult.ts";
-import { isArgsSchema } from "./getJsonSchema.ts";
 
 export interface PositionalsCounts {
 	/**
@@ -32,50 +31,25 @@ interface IssueTarget {
 }
 
 /**
- * Validates parsed flag values against an options definition.
+ * Validates parsed flag values against an options schema.
  * Schema issues are reported against their flag, as in `--flag: message`.
- * @param options Either one object schema, or a record of per-flag schemas.
+ * @param options Schema for an object of flags.
  * @param values Parsed (but not yet validated) flag values.
  * @returns Either the validated values or issues explaining why they're invalid.
  */
 export function validateOptions<Value>(
-	options: OptionsDefinition,
+	options: ArgsSchema,
 	values: Record<string, unknown>,
 ): ValidationResult<Value> {
-	if (isArgsSchema(options)) {
-		return validateSchema(options, values, (path) => {
-			if (!path.length) {
-				return undefined;
-			}
-
-			const [key, ...rest] = path;
-
-			return { key: String(key), label: formatFlagPath(String(key), rest) };
-		});
-	}
-
-	const issues: ArgsIssue[] = [];
-	const validated = Object.create(null) as Record<string, unknown>;
-
-	for (const [key, schema] of Object.entries(options)) {
-		const provided = Object.hasOwn(values, key);
-		const result = validateSchema(
-			schema,
-			provided ? values[key] : undefined,
-			(path) => ({
-				key,
-				label: formatFlagPath(key, path),
-			}),
-		);
-
-		if (result.issues) {
-			issues.push(...result.issues);
-		} else if (result.value !== undefined || provided) {
-			validated[key] = result.value;
+	return validateSchema(options, values, (path) => {
+		if (!path.length) {
+			return undefined;
 		}
-	}
 
-	return issues.length ? { issues } : { value: validated as Value };
+		const [key, ...rest] = path;
+
+		return { key: String(key), label: formatFlagPath(String(key), rest) };
+	});
 }
 
 /**
@@ -173,15 +147,11 @@ function validateSchema<Value>(
 		result = schema["~standard"].validate(value);
 	} catch (error) {
 		// Some schemas throw instead of reporting issues.
-		const target = getTarget([]);
-		const message = error instanceof Error ? error.message : String(error);
-
 		return {
 			issues: [
 				{
-					...(target?.key && { flag: target.key }),
 					kind: "validation",
-					message: target ? `${target.label}: ${message}` : message,
+					message: error instanceof Error ? error.message : String(error),
 				},
 			],
 		};

@@ -23,8 +23,7 @@
 	"sideEffects": false,
 	"type": "module",
 	"exports": {
-		".": "./dist/index.mjs",
-		"./prompts": "./dist/prompts/index.mjs"
+		".": "./dist/index.mjs"
 	},
 	"files": [
 		"dist/"
@@ -45,7 +44,6 @@
 		"@standard-schema/spec": "^1.1.0"
 	},
 	"devDependencies": {
-		"@clack/prompts": "1.9.0",
 		"@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
 		"@eslint/js": "10.0.1",
 		"@eslint/markdown": "9.0.0",
@@ -82,14 +80,6 @@
 		"valibot": "1.6.0",
 		"vitest": "5.1.0",
 		"zod": "4.6.5"
-	},
-	"peerDependencies": {
-		"@clack/prompts": ">=0.11"
-	},
-	"peerDependenciesMeta": {
-		"@clack/prompts": {
-			"optional": true
-		}
 	},
 	"packageManager": "pnpm@12.29.0",
 	"engines": {

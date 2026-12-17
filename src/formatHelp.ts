@@ -148,25 +148,6 @@ export function formatFlagUsage(flag: FlagDescriptor, alignShort = true) {
 		.join("");
 }
 
-/**
- * Formats a flag's type as TypeScript-like text, such as `string[]` or `"a" | "b"`.
- * @param flag Descriptor of the flag.
- * @returns The flag's type name.
- */
-export function formatFlagType(flag: FlagDescriptor) {
-	const parts = [
-		...(flag.choices?.map((choice) => JSON.stringify(choice)) ?? []),
-		...(flag.types ?? (flag.choices ? [] : [flag.kind])),
-	];
-	const base = parts.join(" | ");
-
-	if (!flag.multiple) {
-		return base;
-	}
-
-	return parts.length > 1 ? `(${base})[]` : `${base}[]`;
-}
-
 function formatValue(value: unknown) {
 	return typeof value === "string" && value ? value : JSON.stringify(value);
 }
