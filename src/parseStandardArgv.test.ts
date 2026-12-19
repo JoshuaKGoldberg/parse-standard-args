@@ -1185,6 +1185,14 @@ describe(parseStandardArgv, () => {
 			});
 		});
 
+		it("suggests a short command when the first arg swaps two of its letters", () => {
+			expect(
+				parseStandardArgv(["lps"], { ...settings, commands: { lsp: {} } }),
+			).toMatchObject({
+				text: "Unexpected argument: lps (did you mean lsp?)\nRun 'cli --help' for usage.",
+			});
+		});
+
 		it("does not suggest a command when a later arg is close to one", () => {
 			expect(parseStandardArgv(["--fix", "serv"], settings)).toMatchObject({
 				text: "Unexpected argument: serv\nRun 'cli --help' for usage.",

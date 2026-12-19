@@ -30,6 +30,7 @@ export function getClosestFlag(flag: string, knownFlags: string[]) {
 }
 
 function getEditDistance(left: string, right: string) {
+	let beforePrevious: number[] = [];
 	let previous = Array.from({ length: right.length + 1 }, (_, i) => i);
 
 	for (let i = 1; i <= left.length; i += 1) {
@@ -41,8 +42,19 @@ function getEditDistance(left: string, right: string) {
 				current[j - 1] + 1,
 				previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1),
 			);
+
+			// Swapping two adjacent characters is one typo, not two.
+			if (
+				i > 1 &&
+				j > 1 &&
+				left[i - 1] === right[j - 2] &&
+				left[i - 2] === right[j - 1]
+			) {
+				current[j] = Math.min(current[j], beforePrevious[j - 2] + 1);
+			}
 		}
 
+		beforePrevious = previous;
 		previous = current;
 	}
 
