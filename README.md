@@ -189,8 +189,8 @@ if (parsed.type === "values") {
 Commands are listed in `--help`, and have their own, as in `site serve --help`.
 They use the CLI's `help` and `strict` settings, but not its `options`, `positionals`, or `version`.
 
-Only the first arg can be a command, so `site --watch serve` is an error.
-If the CLI also allows positionals, a command's name is always the command: use `./serve` or `-- serve` for a file with the same name.
+Only the first arg can be a command, so `serve` in `site --watch serve` is an unexpected argument, or a positional if the CLI allows them.
+A first arg that matches a command's name is always the command: use `./serve` or `-- serve` for a file with the same name.
 
 ### `parseStandardArgv` Settings
 

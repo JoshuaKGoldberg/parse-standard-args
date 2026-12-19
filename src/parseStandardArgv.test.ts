@@ -1137,7 +1137,7 @@ describe(parseStandardArgv, () => {
 		it("does not treat a missing first arg as a command named undefined", () => {
 			expect(
 				parseStandardArgv([], { ...settings, commands: { undefined: {} } }),
-			).toHaveProperty("command", undefined);
+			).toMatchObject({ type: "values", values: { fix: false } });
 		});
 
 		it("does not treat inherited object properties as commands", () => {
