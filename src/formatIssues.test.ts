@@ -20,6 +20,16 @@ describe(formatIssue, () => {
 			}),
 		).toBe("Unknown flag: --wacth (did you mean --watch?)");
 	});
+
+	it("appends the suggestion without dashes when the issue is for an argument", () => {
+		expect(
+			formatIssue({
+				kind: "unexpected",
+				message: "Unexpected argument: wacth",
+				suggestion: "watch",
+			}),
+		).toBe("Unexpected argument: wacth (did you mean watch?)");
+	});
 });
 
 describe(formatIssues, () => {

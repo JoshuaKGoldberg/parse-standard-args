@@ -37,7 +37,8 @@ export interface ArgsIssue {
 	message: string;
 
 	/**
-	 * Name of a known flag that was likely meant instead, for unknown flags.
+	 * Name of a known flag or command that was likely meant instead,
+	 * for unknown flags and unexpected positionals respectively.
 	 */
 	suggestion?: string;
 }

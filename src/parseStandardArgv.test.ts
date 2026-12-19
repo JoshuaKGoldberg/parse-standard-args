@@ -1,13 +1,24 @@
-// cspell:ignore nmae ownr
+// cspell:ignore nmae ownr serv
 import { toStandardJsonSchema } from "@valibot/to-json-schema";
 import { type } from "arktype";
 import * as v from "valibot";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	expectTypeOf,
+	it,
+} from "vitest";
 import * as z from "zod";
 
 import type { ArgsSchema } from "./types.ts";
 
-import { type CliSettings, parseStandardArgv } from "./parseStandardArgv.ts";
+import {
+	type CliCommands,
+	type CliSettings,
+	parseStandardArgv,
+} from "./parseStandardArgv.ts";
 
 const options = z.object({
 	bandwidth: z.number().int().positive().default(6).describe("Max requests"),
@@ -18,7 +29,11 @@ const options = z.object({
 });
 
 function getHelpText(
-	settings: CliSettings<ArgsSchema, ArgsSchema | undefined>,
+	settings: CliSettings<
+		ArgsSchema,
+		ArgsSchema | undefined,
+		CliCommands | undefined
+	>,
 ) {
 	const result = parseStandardArgv(["--help"], settings);
 
@@ -1054,6 +1069,246 @@ describe(parseStandardArgv, () => {
 					),
 				).toMatchObject({ positionals: ["."], type: "values" });
 			});
+		});
+	});
+
+	describe("commands", () => {
+		const settings = {
+			commands: {
+				format: {
+					description: "Formats files.",
+					examples: ["cli format src"],
+					options: z.object({
+						check: z.boolean().default(false).describe("Only check files"),
+					}),
+					positionals: z
+						.array(z.string())
+						.min(1)
+						.meta({ placeholder: "files" }),
+				},
+				serve: { description: "Starts the server." },
+			},
+			description: "Does things.",
+			name: "cli",
+			options: z.object({ fix: z.boolean().default(false) }),
+			version: "1.2.3",
+		};
+
+		it("returns the command's values and positionals when the first arg is a command", () => {
+			expect(
+				parseStandardArgv(["format", "--check", "a", "b"], settings),
+			).toEqual({
+				command: "format",
+				positionals: ["a", "b"],
+				type: "values",
+				unknown: {},
+				values: { check: true },
+				warnings: [],
+			});
+		});
+
+		it("returns empty values when the command has no options", () => {
+			expect(parseStandardArgv(["serve"], settings)).toEqual({
+				command: "serve",
+				positionals: [],
+				type: "values",
+				unknown: {},
+				values: {},
+				warnings: [],
+			});
+		});
+
+		it.each([[[]], [["--fix=false"]]])(
+			"returns root values without a command when given %j",
+			(args) => {
+				const result = parseStandardArgv(args, settings);
+
+				expect(result).toEqual({
+					positionals: [],
+					type: "values",
+					unknown: {},
+					values: { fix: false },
+					warnings: [],
+				});
+				expect(result).toHaveProperty("command", undefined);
+			},
+		);
+
+		it("does not treat a missing first arg as a command named undefined", () => {
+			expect(
+				parseStandardArgv([], { ...settings, commands: { undefined: {} } }),
+			).toHaveProperty("command", undefined);
+		});
+
+		it("does not treat inherited object properties as commands", () => {
+			expect(parseStandardArgv(["toString"], settings)).toMatchObject({
+				text: "Unexpected argument: toString\nRun 'cli --help' for usage.",
+				type: "error",
+			});
+		});
+
+		it("reports a command that isn't the first arg as unexpected", () => {
+			expect(parseStandardArgv(["--fix", "serve"], settings)).toMatchObject({
+				text: "Unexpected argument: serve\nRun 'cli --help' for usage.",
+				type: "error",
+			});
+		});
+
+		it("reports root flags given to a command as unknown", () => {
+			expect(parseStandardArgv(["serve", "--fix"], settings)).toMatchObject({
+				text: "Unknown flag: --fix\nRun 'cli serve --help' for usage.",
+				type: "error",
+			});
+		});
+
+		it("reports the root version flag given to a command as unknown", () => {
+			expect(parseStandardArgv(["serve", "--version"], settings)).toMatchObject(
+				{
+					text: "Unknown flag: --version\nRun 'cli serve --help' for usage.",
+					type: "error",
+				},
+			);
+		});
+
+		it("suggests a command when the first arg is close to one", () => {
+			expect(parseStandardArgv(["serv"], settings)).toEqual({
+				issues: [
+					{
+						kind: "unexpected",
+						message: "Unexpected argument: serv",
+						suggestion: "serve",
+					},
+				],
+				text: "Unexpected argument: serv (did you mean serve?)\nRun 'cli --help' for usage.",
+				type: "error",
+				warnings: [],
+			});
+		});
+
+		it("does not suggest a command when a later arg is close to one", () => {
+			expect(parseStandardArgv(["--fix", "serv"], settings)).toMatchObject({
+				text: "Unexpected argument: serv\nRun 'cli --help' for usage.",
+				type: "error",
+			});
+		});
+
+		describe("with root positionals", () => {
+			const withPositionals = { ...settings, positionals: z.array(z.string()) };
+
+			it("prefers a command over a positional", () => {
+				expect(parseStandardArgv(["serve"], withPositionals)).toMatchObject({
+					command: "serve",
+					positionals: [],
+				});
+			});
+
+			it.each([
+				[["./serve"], ["./serve"]],
+				[["--", "serve"], ["serve"]],
+				[
+					["src", "serve"],
+					["src", "serve"],
+				],
+			])("treats %j as positionals", (args, positionals) => {
+				const result = parseStandardArgv(args, withPositionals);
+
+				expect(result).toMatchObject({ positionals, type: "values" });
+				expect(result).toHaveProperty("command", undefined);
+			});
+		});
+
+		it("applies the root strict setting to commands", () => {
+			expect(
+				parseStandardArgv(["serve", "--old"], { ...settings, strict: "warn" }),
+			).toMatchObject({
+				command: "serve",
+				unknown: { old: true },
+				warnings: [{ message: "Unknown flag: --old" }],
+			});
+		});
+
+		it("applies the root help setting to commands", () => {
+			expect(
+				parseStandardArgv(["serve", "--help"], { ...settings, help: false }),
+			).toMatchObject({ text: "Unknown flag: --help", type: "error" });
+		});
+
+		it("lists commands in root help text", () => {
+			expect(getHelpText(settings)).toMatchInlineSnapshot(`
+				"cli 1.2.3
+
+				Usage: cli [command] [options]
+
+				Does things.
+
+				Commands:
+				  format  Formats files.
+				  serve   Starts the server.
+
+				Options:
+				      --fix
+				  -h, --help     Show this help message
+				  -v, --version  Show the version number"
+			`);
+		});
+
+		it("returns the command's help text when --help follows a command", () => {
+			expect(parseStandardArgv(["format", "--help"], settings)).toEqual({
+				text: [
+					"Usage: cli format [options] <files...>",
+					"",
+					"Formats files.",
+					"",
+					"Options:",
+					"      --check  Only check files",
+					"  -h, --help   Show this help message",
+					"",
+					"Examples:",
+					"  cli format src",
+				].join("\n"),
+				type: "help",
+			});
+		});
+
+		it("types values and positionals by command", () => {
+			const result = parseStandardArgv(["format", "a"], settings);
+
+			if (result.type !== "values") {
+				throw new Error("Expected values.");
+			}
+
+			expectTypeOf(result.command).toEqualTypeOf<
+				"format" | "serve" | undefined
+			>();
+
+			switch (result.command) {
+				case "format":
+					expectTypeOf(result.values).toEqualTypeOf<{ check: boolean }>();
+					expectTypeOf(result.positionals).toEqualTypeOf<string[]>();
+					break;
+
+				case "serve":
+					expectTypeOf(result.values).toEqualTypeOf<Record<string, never>>();
+					break;
+
+				case undefined:
+					expectTypeOf(result.values).toEqualTypeOf<{ fix: boolean }>();
+					break;
+			}
+		});
+
+		it("types the command as undefined when there are no commands", () => {
+			const result = parseStandardArgv([], {
+				name: "cli",
+				options: z.object({ fix: z.boolean().default(false) }),
+			});
+
+			if (result.type !== "values") {
+				throw new Error("Expected values.");
+			}
+
+			expectTypeOf(result.command).toEqualTypeOf<undefined>();
+			expectTypeOf(result.values).toEqualTypeOf<{ fix: boolean }>();
 		});
 	});
 
