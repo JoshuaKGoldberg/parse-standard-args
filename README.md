@@ -186,8 +186,8 @@ if (parsed.type === "values") {
 `parseStandardArgv` only says which `command` was given: running it is up to your CLI.
 `command` is `undefined` if none was given, so a CLI that requires one can treat that as an error.
 
-Commands are listed in `--help`, and have their own, as in `site serve --help`.
-They use the CLI's `help` and `strict` settings, but none of its others, such as `footer`, `options`, or `version`.
+`site --help` lists the commands, and `site serve --help` prints that command's own help.
+Commands use the CLI's `help` and `strict` settings, but none of its others, such as `footer`, `options`, or `version`.
 
 Only the first arg can be a command, so `serve` in `site --watch serve` is an unexpected argument, or a positional if the CLI allows them.
 A first arg that matches a command's name is always the command: use `./serve` or `-- serve` for a file with the same name.

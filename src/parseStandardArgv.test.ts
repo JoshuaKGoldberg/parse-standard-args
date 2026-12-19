@@ -28,13 +28,7 @@ const options = z.object({
 	reason: z.array(z.enum(["author", "subscribed"])).default(["subscribed"]),
 });
 
-function getHelpText(
-	settings: CliSettings<
-		ArgsSchema | undefined,
-		ArgsSchema | undefined,
-		CliCommands | undefined
-	>,
-) {
+function getHelpText(settings: Parameters<typeof parseStandardArgv>[1]) {
 	const result = parseStandardArgv(["--help"], settings);
 
 	return result.type === "help" ? result.text : undefined;
