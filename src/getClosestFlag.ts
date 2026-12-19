@@ -1,8 +1,8 @@
 /**
- * Finds the known flag most likely meant by a mistyped flag, if any are close.
- * @param flag Unknown flag name, without leading dashes.
- * @param knownFlags Known flag names, without leading dashes.
- * @returns The closest known flag within a small edit distance, or the only one it abbreviates, if any.
+ * Finds the known flag or command most likely meant by a mistyped one, if any are close.
+ * @param flag Unknown flag or command name, without leading dashes.
+ * @param knownFlags Known flag or command names, without leading dashes.
+ * @returns The closest known name within a small edit distance, or the only one it abbreviates, if any.
  */
 export function getClosestFlag(flag: string, knownFlags: string[]) {
 	// Single characters are short flags, which aren't meaningfully close to long ones.

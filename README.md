@@ -196,7 +196,7 @@ A first arg that matches a command's name is always the command: use `./serve` o
 
 | Setting            | Type                                            | Description                                                                                                                |
 | ------------------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `commands`         | `Record<string, command>`                       | Commands that may be given as the first arg, by name.                                                                      |
+| `commands`         | `Record<string, CliCommand>`                    | Commands that may be given as the first arg, by name.                                                                      |
 | `description`      | `string`                                        | Sentence(s) describing what the CLI does, for help text.                                                                   |
 | `examples`         | `string[]`                                      | Example commands, printed as-is in help text.                                                                              |
 | `footer`           | `string`                                        | Text printed at the end of help text, such as a link to docs.                                                              |
