@@ -14,11 +14,7 @@ import * as z from "zod";
 
 import type { ArgsSchema } from "./types.ts";
 
-import {
-	type CliCommands,
-	type CliSettings,
-	parseStandardArgv,
-} from "./parseStandardArgv.ts";
+import { parseStandardArgv } from "./parseStandardArgv.ts";
 
 const options = z.object({
 	bandwidth: z.number().int().positive().default(6).describe("Max requests"),
