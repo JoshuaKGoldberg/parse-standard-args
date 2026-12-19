@@ -136,6 +136,14 @@ export type ValueDescription = Pick<
 >;
 
 /**
+ * The validated values produced by an optional options schema.
+ */
+export type InferOptions<Options extends ArgsSchema | undefined> =
+	Options extends ArgsSchema
+		? StandardSchemaV1.InferOutput<Options>
+		: Record<string, never>;
+
+/**
  * The validated values produced by an optional positionals schema.
  */
 export type InferPositionals<Positionals extends ArgsSchema | undefined> =

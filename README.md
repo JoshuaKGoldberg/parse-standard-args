@@ -202,7 +202,7 @@ A first arg that matches a command's name is always the command: use `./serve` o
 | `footer`           | `string`                                        | Text printed at the end of help text, such as a link to docs.                                                              |
 | `help`             | `boolean` or `{ description?, short? }`         | Whether to add `--help`, with `-h` if no option uses it (default: `true`).                                                 |
 | `name`             | `string`                                        | Name of the CLI, as typed to run it. **Required.**                                                                         |
-| `options`          | schema                                          | Schema for an object of flags. **Required.**                                                                               |
+| `options`          | schema                                          | Schema for an object of flags; if omitted, only built-in ones are allowed.                                                 |
 | `positionals`      | schema                                          | Schema for the array of positionals; if omitted, none are allowed.                                                         |
 | `positionalsUsage` | `string`                                        | Usage text for positionals in help (default: from the schema's `placeholder`).                                             |
 | `strict`           | `boolean` or `"warn"`                           | Whether unknown flags and unexpected positionals are errors (default: `true`); `"warn"` ignores them but reports warnings. |

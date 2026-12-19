@@ -93,13 +93,13 @@ describe(formatHelp, () => {
 	it("wraps command descriptions when given a maximum width", () => {
 		expect(
 			formatHelp({
-				commands: [
-					{
-						description: "Starts the server for editors to talk to.",
-						name: "serve",
-					},
-					{ name: "no-description" },
-				],
+				commands: new Map([
+					["no-description", {}],
+					[
+						"serve",
+						{ description: "Starts the server for editors to talk to." },
+					],
+				]),
 				flags: [],
 				name: "cli",
 				width: 40,
@@ -108,9 +108,9 @@ describe(formatHelp, () => {
 			"Usage: cli [command]
 
 			Commands:
+			  no-description
 			  serve           Starts the server for
-			                  editors to talk to.
-			  no-description"
+			                  editors to talk to."
 		`);
 	});
 

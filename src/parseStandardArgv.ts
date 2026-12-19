@@ -1,9 +1,8 @@
-import type { StandardSchemaV1 } from "@standard-schema/spec";
-
 import type {
 	ArgsIssue,
 	ArgsSchema,
 	FlagDescriptor,
+	InferOptions,
 	InferPositionals,
 } from "./types.ts";
 
@@ -61,8 +60,8 @@ export type CliCommands = Record<string, CliCommand>;
  */
 export type CliParseCommandValues<Commands extends CliCommands> = {
 	[Name in keyof Commands & string]: CliParseValues<
-		InferCommandOptions<Commands[Name]>,
-		InferPositionals<SchemaOf<Commands[Name], "positionals">>,
+		InferOptions<Commands[Name]["options"]>,
+		InferPositionals<Commands[Name]["positionals"]>,
 		Name
 	>;
 }[keyof Commands & string];
@@ -127,7 +126,7 @@ export interface CliParseVersion {
 }
 
 export interface CliSettings<
-	Options extends ArgsSchema,
+	Options extends ArgsSchema | undefined,
 	Positionals extends ArgsSchema | undefined,
 	Commands extends CliCommands | undefined = undefined,
 > {
@@ -164,9 +163,9 @@ export interface CliSettings<
 	name: string;
 
 	/**
-	 * Schema for an object of flags.
+	 * Schema for an object of flags; if omitted, only built-in ones are allowed.
 	 */
-	options: Options;
+	options?: Options;
 
 	/**
 	 * Schema for the array of positional arguments; if omitted, none are allowed.
@@ -206,29 +205,6 @@ export interface VersionFlagSettings extends BuiltinFlagSettings {
 	version: string;
 }
 
-type InferCommandOptions<Command extends CliCommand> =
-	SchemaOf<Command, "options"> extends infer Schema
-		? Schema extends ArgsSchema
-			? StandardSchemaV1.InferOutput<Schema>
-			: Record<string, never>
-		: never;
-
-type SchemaOf<
-	Command extends CliCommand,
-	Key extends "options" | "positionals",
-> = Key extends keyof Command ? Command[Key] : undefined;
-
-const getEmptyJsonSchema = () => ({ type: "object" });
-
-const emptyOptions: ArgsSchema = {
-	"~standard": {
-		jsonSchema: { input: getEmptyJsonSchema, output: getEmptyJsonSchema },
-		validate: () => ({ value: {} }),
-		vendor: "parse-standard-args",
-		version: 1,
-	},
-};
-
 /**
  * Parses args with `node:util`'s `parseArgs` and validates them with Standard Schemas.
  * Nothing is printed: results include help, version, or error text for the CLI to print.
@@ -237,38 +213,37 @@ const emptyOptions: ArgsSchema = {
  * @returns Parsed values and positionals, or help, version, or error text.
  */
 export function parseStandardArgv<
-	Options extends ArgsSchema,
+	Options extends ArgsSchema | undefined = undefined,
 	Positionals extends ArgsSchema | undefined = undefined,
 	Commands extends CliCommands | undefined = undefined,
 >(
 	args: string[],
 	settings: CliSettings<Options, Positionals, Commands>,
 ): CliParseResult<
-	StandardSchemaV1.InferOutput<Options>,
+	InferOptions<Options>,
 	InferPositionals<Positionals>,
 	Commands
 > {
-	type Values = StandardSchemaV1.InferOutput<Options>;
+	type Values = InferOptions<Options>;
 	type PositionalValues = InferPositionals<Positionals>;
 
 	const { help = true, name, options, positionals } = settings;
-	const commands: CliCommands = settings.commands ?? {};
-	const [commandName] = args;
+	const commands = new Map(Object.entries<CliCommand>(settings.commands ?? {}));
+	const command = commands.get(args[0]);
 
-	if (args.length && Object.hasOwn(commands, commandName)) {
-		const command = commands[commandName];
+	if (command) {
 		const result = parseStandardArgv(args.slice(1), {
-			...(command.description && { description: command.description }),
-			...(command.examples && { examples: command.examples }),
+			description: command.description,
+			examples: command.examples,
 			help,
-			name: `${name} ${commandName}`,
-			options: command.options ?? emptyOptions,
-			...(command.positionals && { positionals: command.positionals }),
-			...(settings.strict !== undefined && { strict: settings.strict }),
+			name: `${name} ${args[0]}`,
+			options: command.options,
+			positionals: command.positionals,
+			strict: settings.strict,
 		});
 
 		return (
-			result.type === "values" ? { ...result, command: commandName } : result
+			result.type === "values" ? { ...result, command: args[0] } : result
 		) as CliParseResult<Values, PositionalValues, Commands>;
 	}
 
@@ -276,7 +251,7 @@ export function parseStandardArgv<
 		typeof settings.version === "string"
 			? { version: settings.version }
 			: settings.version;
-	const optionFlags = describeOptions(options);
+	const optionFlags = options ? describeOptions(options) : [];
 	const builtinFlags = createBuiltinFlags(optionFlags, help, version);
 	const flags = [...optionFlags, ...builtinFlags];
 	const hasHelpFlag = builtinFlags.some((flag) => flag.key === "help");
@@ -297,7 +272,7 @@ export function parseStandardArgv<
 
 	const raw = parseRawArgs({
 		args,
-		commands: Object.keys(commands),
+		commands: [...commands.keys()],
 		flags,
 		...(positionalKinds && { positionals: positionalKinds }),
 		...(settings.strict !== undefined && { strict: settings.strict }),
@@ -318,10 +293,7 @@ export function parseStandardArgv<
 
 		return {
 			text: formatHelp({
-				commands: Object.entries(commands).map(([name, { description }]) => ({
-					...(description && { description }),
-					name,
-				})),
+				commands,
 				...(settings.description && { description: settings.description }),
 				...(settings.examples && { examples: settings.examples }),
 				flags,
@@ -354,7 +326,9 @@ export function parseStandardArgv<
 		(issue) => issue.kind === "invalid" && !issue.flag,
 	);
 
-	const validatedOptions = validateOptions<Values>(options, optionValues);
+	const validatedOptions = options
+		? validateOptions<Values>(options, optionValues)
+		: ({ value: {} } as ValidationResult<Values>);
 	const validatedPositionals =
 		positionals && positionalsConverted
 			? validatePositionals<PositionalValues>(positionals, raw.positionals, {

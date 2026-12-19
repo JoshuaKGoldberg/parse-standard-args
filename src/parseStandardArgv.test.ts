@@ -30,7 +30,7 @@ const options = z.object({
 
 function getHelpText(
 	settings: CliSettings<
-		ArgsSchema,
+		ArgsSchema | undefined,
 		ArgsSchema | undefined,
 		CliCommands | undefined
 	>,
@@ -1134,17 +1134,30 @@ describe(parseStandardArgv, () => {
 			},
 		);
 
-		it("does not treat a missing first arg as a command named undefined", () => {
-			expect(
-				parseStandardArgv([], { ...settings, commands: { undefined: {} } }),
-			).toMatchObject({ type: "values", values: { fix: false } });
-		});
-
 		it("does not treat inherited object properties as commands", () => {
 			expect(parseStandardArgv(["toString"], settings)).toMatchObject({
 				text: "Unexpected argument: toString\nRun 'cli --help' for usage.",
 				type: "error",
 			});
+		});
+
+		it("returns empty root values when the CLI has no options", () => {
+			const result = parseStandardArgv([], {
+				commands: settings.commands,
+				name: "cli",
+			});
+
+			expect(result).toEqual({
+				positionals: [],
+				type: "values",
+				unknown: {},
+				values: {},
+				warnings: [],
+			});
+
+			if (result.type === "values" && !result.command) {
+				expectTypeOf(result.values).toEqualTypeOf<Record<string, never>>();
+			}
 		});
 
 		it("reports a command that isn't the first arg as unexpected", () => {

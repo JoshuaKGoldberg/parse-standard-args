@@ -1,22 +1,10 @@
 import type { FlagDescriptor } from "./types.ts";
 
-export interface CommandHelp {
-	/**
-	 * Sentence(s) describing what the command does.
-	 */
-	description?: string;
-
-	/**
-	 * Name of the command, as typed to run it.
-	 */
-	name: string;
-}
-
 export interface FormatHelpSettings {
 	/**
-	 * Commands to print under a "Commands:" heading, in order.
+	 * Commands to print under a "Commands:" heading, by name.
 	 */
-	commands?: CommandHelp[];
+	commands?: Map<string, { description?: string }>;
 
 	/**
 	 * Sentence(s) describing what the CLI does.
@@ -85,7 +73,7 @@ type HelpRow = [usage: string, text: string];
  */
 export function formatHelp(settings: FormatHelpSettings) {
 	const {
-		commands = [],
+		commands = new Map(),
 		description,
 		examples,
 		flags,
@@ -98,10 +86,9 @@ export function formatHelp(settings: FormatHelpSettings) {
 	} = settings;
 	const visibleFlags = flags.filter((flag) => !flag.hidden);
 	const anyShort = visibleFlags.some((flag) => flag.short);
-	const commandRows = commands.map((command): HelpRow => [
-		command.name,
-		command.description ?? "",
-	]);
+	const commandRows = [...commands].map(
+		([name, { description = "" }]): HelpRow => [name, description],
+	);
 	const flagRows = visibleFlags.map((flag): HelpRow => [
 		formatFlagUsage(flag, anyShort),
 		formatFlagDescription(flag),
@@ -109,7 +96,7 @@ export function formatHelp(settings: FormatHelpSettings) {
 
 	return [
 		version && `${name} ${version}\n`,
-		`Usage: ${[name, usage ?? [commands.length && "[command]", visibleFlags.length && "[options]", positionals?.usage].filter(Boolean).join(" ")].filter(Boolean).join(" ")}`,
+		`Usage: ${[name, usage ?? [commands.size && "[command]", visibleFlags.length && "[options]", positionals?.usage].filter(Boolean).join(" ")].filter(Boolean).join(" ")}`,
 		description && `\n${description}`,
 		positionals?.description &&
 			`\nArguments:\n  ${positionals.usage}  ${positionals.description}`,
