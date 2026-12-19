@@ -4,5 +4,6 @@ export type {
 	ArgsIssue,
 	ArgsIssueKind,
 	ArgsSchema,
+	InferOptions,
 	InferPositionals,
 } from "./types.ts";

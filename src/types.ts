@@ -37,7 +37,8 @@ export interface ArgsIssue {
 	message: string;
 
 	/**
-	 * Name of a known flag that was likely meant instead, for unknown flags.
+	 * Name of a known flag or command that was likely meant instead,
+	 * for unknown flags and unexpected positionals respectively.
 	 */
 	suggestion?: string;
 }
@@ -133,6 +134,14 @@ export type ValueDescription = Pick<
 	FlagDescriptor,
 	"choices" | "kind" | "types"
 >;
+
+/**
+ * The validated values produced by an optional options schema.
+ */
+export type InferOptions<Options extends ArgsSchema | undefined> =
+	Options extends ArgsSchema
+		? StandardSchemaV1.InferOutput<Options>
+		: Record<string, never>;
 
 /**
  * The validated values produced by an optional positionals schema.

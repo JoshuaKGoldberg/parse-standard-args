@@ -1,7 +1,7 @@
 import type { ArgsIssue } from "./types.ts";
 
 /**
- * Formats issues as one line each, with suggestions for mistyped flags.
+ * Formats issues as one line each, with suggestions for mistyped flags and commands.
  * @param issues Issues from parsing or validating args.
  * @returns Lines of text, ready to be printed.
  */
@@ -10,12 +10,16 @@ export function formatIssues(issues: ArgsIssue[]) {
 }
 
 /**
- * Formats a single issue as one line, with a suggestion for a mistyped flag.
+ * Formats a single issue as one line, with a suggestion for a mistyped flag or command.
  * @param issue Issue from parsing or validating args.
  * @returns One line of text, ready to be printed.
  */
 export function formatIssue(issue: ArgsIssue) {
-	return issue.suggestion
-		? `${issue.message} (did you mean --${issue.suggestion}?)`
-		: issue.message;
+	if (!issue.suggestion) {
+		return issue.message;
+	}
+
+	const prefix = issue.kind === "unexpected" ? "" : "--";
+
+	return `${issue.message} (did you mean ${prefix}${issue.suggestion}?)`;
 }

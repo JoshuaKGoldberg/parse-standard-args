@@ -90,6 +90,30 @@ describe(formatHelp, () => {
 		`);
 	});
 
+	it("wraps command descriptions when given a maximum width", () => {
+		expect(
+			formatHelp({
+				commands: new Map([
+					["no-description", {}],
+					[
+						"serve",
+						{ description: "Starts the server for editors to talk to." },
+					],
+				]),
+				flags: [],
+				name: "cli",
+				width: 40,
+			}),
+		).toMatchInlineSnapshot(`
+			"Usage: cli [command]
+
+			Commands:
+			  no-description
+			  serve           Starts the server for
+			                  editors to talk to."
+		`);
+	});
+
 	it("does not indent flags when none have a short alias", () => {
 		expect(
 			formatHelp({
