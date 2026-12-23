@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0](https://github.com/JoshuaKGoldberg/parse-standard-args/compare/0.6.0...0.7.0) (2026-12-23)
+
+### Features
+
+- support subcommands ([#132](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/132)) ([6246a16](https://github.com/JoshuaKGoldberg/parse-standard-args/commit/6246a16d681aa3ceb9389dd99ef4199aad30a55e)), closes [#131](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/131), references [#131](https://github.com/JoshuaKGoldberg/parse-standard-args/issues/131)
+
 ## [0.6.0](https://github.com/JoshuaKGoldberg/parse-standard-args/compare/0.5.0...0.6.0) (2026-12-17)
 
 ### Features
