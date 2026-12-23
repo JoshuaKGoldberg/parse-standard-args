@@ -155,16 +155,54 @@ const parsed = parseStandardArgv(args, {
 
 Too few or too many positionals are reported as `Missing argument: <patterns...>` or `Unexpected argument: extra`, rather than with the schema's own messages.
 
+### Commands
+
+If your CLI has commands, such as `site serve`, describe them with `commands`.
+Each may have its own `description`, `examples`, `options`, and `positionals`:
+
+```ts
+const parsed = parseStandardArgv(args, {
+	commands: {
+		serve: {
+			description: "Starts a local server.",
+			options: z.object({ port: z.number().default(3000) }),
+		},
+	},
+	name: "site",
+	options: z.object({ watch: z.boolean().default(false) }),
+});
+
+if (parsed.type === "values") {
+	if (parsed.command === "serve") {
+		// { port: number }
+		startServer(parsed.values);
+	} else {
+		// { watch: boolean }
+		buildSite(parsed.values);
+	}
+}
+```
+
+`parseStandardArgv` only says which `command` was given: running it is up to your CLI.
+`command` is `undefined` if none was given, so a CLI that requires one can treat that as an error.
+
+`site --help` lists the commands, and `site serve --help` prints that command's own help.
+Commands use the CLI's `help` and `strict` settings, but none of its others, such as `footer`, `options`, or `version`.
+
+Only the first arg can be a command, so `serve` in `site --watch serve` is an unexpected argument, or a positional if the CLI allows them.
+A first arg that matches a command's name is always the command: use `./serve` or `-- serve` for a file with the same name.
+
 ### `parseStandardArgv` Settings
 
 | Setting            | Type                                            | Description                                                                                                                |
 | ------------------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `commands`         | `Record<string, CliCommand>`                    | Commands that may be given as the first arg, by name.                                                                      |
 | `description`      | `string`                                        | Sentence(s) describing what the CLI does, for help text.                                                                   |
 | `examples`         | `string[]`                                      | Example commands, printed as-is in help text.                                                                              |
 | `footer`           | `string`                                        | Text printed at the end of help text, such as a link to docs.                                                              |
 | `help`             | `boolean` or `{ description?, short? }`         | Whether to add `--help`, with `-h` if no option uses it (default: `true`).                                                 |
 | `name`             | `string`                                        | Name of the CLI, as typed to run it. **Required.**                                                                         |
-| `options`          | schema                                          | Schema for an object of flags. **Required.**                                                                               |
+| `options`          | schema                                          | Schema for an object of flags; if omitted, only built-in ones are allowed.                                                 |
 | `positionals`      | schema                                          | Schema for the array of positionals; if omitted, none are allowed.                                                         |
 | `positionalsUsage` | `string`                                        | Usage text for positionals in help (default: from the schema's `placeholder`).                                             |
 | `strict`           | `boolean` or `"warn"`                           | Whether unknown flags and unexpected positionals are errors (default: `true`); `"warn"` ignores them but reports warnings. |
@@ -177,7 +215,7 @@ If positionals are allowed, there's no way to tell whether that arg was meant as
 
 `parseStandardArgv` returns one of:
 
-- `{ type: "values", positionals, terminatorIndex?, unknown, values, warnings }`: args were valid.
+- `{ type: "values", command, positionals, terminatorIndex?, unknown, values, warnings }`: args were valid.
 - `{ type: "error", issues, text, warnings }`: args were invalid; `text` lists each issue, then `Run '<name> --help' for usage.`
 - `{ type: "help", text }`: `--help` was given.
 - `{ type: "version", text }`: `--version` was given.

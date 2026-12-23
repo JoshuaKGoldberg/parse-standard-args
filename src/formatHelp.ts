@@ -2,6 +2,11 @@ import type { FlagDescriptor } from "./types.ts";
 
 export interface FormatHelpSettings {
 	/**
+	 * Commands to print under a "Commands:" heading, by name.
+	 */
+	commands?: Map<string, { description?: string }>;
+
+	/**
 	 * Sentence(s) describing what the CLI does.
 	 */
 	description?: string;
@@ -59,13 +64,16 @@ export interface PositionalsHelp {
 	usage: string;
 }
 
+type HelpRow = [usage: string, text: string];
+
 /**
- * Formats plain-text help for a CLI: version, usage, description, options, and examples.
+ * Formats plain-text help for a CLI: version, usage, description, commands, options, and examples.
  * @param settings The CLI's name, flags, and other metadata.
  * @returns Help text, ready to be printed.
  */
 export function formatHelp(settings: FormatHelpSettings) {
 	const {
+		commands = new Map(),
 		description,
 		examples,
 		flags,
@@ -78,25 +86,23 @@ export function formatHelp(settings: FormatHelpSettings) {
 	} = settings;
 	const visibleFlags = flags.filter((flag) => !flag.hidden);
 	const anyShort = visibleFlags.some((flag) => flag.short);
-	const rows = visibleFlags.map((flag) => [
+	const commandRows = [...commands].map(
+		([name, { description = "" }]): HelpRow => [name, description],
+	);
+	const flagRows = visibleFlags.map((flag): HelpRow => [
 		formatFlagUsage(flag, anyShort),
 		formatFlagDescription(flag),
 	]);
-	const width = Math.max(...rows.map(([usage]) => usage.length));
 
 	return [
 		version && `${name} ${version}\n`,
-		`Usage: ${[name, usage ?? [visibleFlags.length && "[options]", positionals?.usage].filter(Boolean).join(" ")].filter(Boolean).join(" ")}`,
+		`Usage: ${[name, usage ?? [commands.size && "[command]", visibleFlags.length && "[options]", positionals?.usage].filter(Boolean).join(" ")].filter(Boolean).join(" ")}`,
 		description && `\n${description}`,
 		positionals?.description &&
 			`\nArguments:\n  ${positionals.usage}  ${positionals.description}`,
-		rows.length &&
-			[
-				"\nOptions:",
-				...rows.map(([usage, text]) =>
-					`  ${usage.padEnd(width)}  ${wrapText(text, width + 4, maximumWidth)}`.trimEnd(),
-				),
-			].join("\n"),
+		commandRows.length &&
+			`\nCommands:\n${formatRows(commandRows, maximumWidth)}`,
+		flagRows.length && `\nOptions:\n${formatRows(flagRows, maximumWidth)}`,
 		examples?.length &&
 			["\nExamples:", ...examples.map((example) => `  ${example}`)].join("\n"),
 		footer && `\n${footer}`,
@@ -146,6 +152,16 @@ export function formatFlagUsage(flag: FlagDescriptor, alignShort = true) {
 	]
 		.filter(Boolean)
 		.join("");
+}
+
+function formatRows(rows: HelpRow[], maximumWidth?: number) {
+	const width = Math.max(...rows.map(([usage]) => usage.length));
+
+	return rows
+		.map(([usage, text]) =>
+			`  ${usage.padEnd(width)}  ${wrapText(text, width + 4, maximumWidth)}`.trimEnd(),
+		)
+		.join("\n");
 }
 
 function formatValue(value: unknown) {

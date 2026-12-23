@@ -20,6 +20,11 @@ export interface ParseRawArgsSettings {
 	args: string[];
 
 	/**
+	 * Names of commands to suggest if the first arg is an unexpected positional.
+	 */
+	commands?: string[];
+
+	/**
 	 * Descriptors of all known flags.
 	 */
 	flags: FlagDescriptor[];
@@ -90,7 +95,12 @@ type OptionToken = Extract<ArgsToken, { kind: "option" }>;
  * @returns Converted values, positionals, and any issues found.
  */
 export function parseRawArgs(settings: ParseRawArgsSettings): RawArgs {
-	const { flags, positionals: positionalKinds, strict = true } = settings;
+	const {
+		commands = [],
+		flags,
+		positionals: positionalKinds,
+		strict = true,
+	} = settings;
 	const flagsByKey = new Map(flags.map((flag) => [flag.key, flag]));
 	const flagsByShort = new Map(
 		flags.flatMap((flag) => (flag.short ? [[flag.short, flag] as const] : [])),
@@ -124,13 +134,17 @@ export function parseRawArgs(settings: ParseRawArgsSettings): RawArgs {
 			positionalKinds.rest ??
 			"string");
 
-	const addPositional = (value: string) => {
+	const addPositional = (value: string, index: number) => {
 		const kind = getPositionalKind();
 
 		if (!kind) {
+			const suggestion =
+				index === 0 ? getClosestFlag(value, commands) : undefined;
+
 			unexpected({
 				kind: "unexpected",
 				message: `Unexpected argument: ${value}`,
+				...(suggestion && { suggestion }),
 			});
 			return;
 		}
@@ -205,7 +219,7 @@ export function parseRawArgs(settings: ParseRawArgsSettings): RawArgs {
 
 			if (token.kind === "positional") {
 				if (!consumedIndices.has(index)) {
-					addPositional(token.value);
+					addPositional(token.value, index);
 				}
 
 				continue;
@@ -225,7 +239,7 @@ export function parseRawArgs(settings: ParseRawArgsSettings): RawArgs {
 					acceptsNumbers(getPositionalKind())
 				) {
 					handledIndices.add(index);
-					addPositional(arg);
+					addPositional(arg, index);
 					continue;
 				}
 

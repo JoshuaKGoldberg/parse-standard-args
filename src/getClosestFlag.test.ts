@@ -1,4 +1,4 @@
-// cspell:ignore bandwith bdwith bndwith colour dryrun repo watc
+// cspell:ignore acb bandwith bdwith bndwith colour dryrun repo watc
 import { describe, expect, it } from "vitest";
 
 import { getClosestFlag } from "./getClosestFlag.ts";
@@ -32,6 +32,14 @@ describe(getClosestFlag, () => {
 	it("allows only one edit when the flag is short", () => {
 		expect(getClosestFlag("ab", ["a"])).toBe("a");
 		expect(getClosestFlag("abc", ["a"])).toBeUndefined();
+	});
+
+	it("counts swapped adjacent characters as one edit", () => {
+		expect(getClosestFlag("acb", ["abc"])).toBe("abc");
+	});
+
+	it("does not count swapped characters that aren't adjacent as one edit", () => {
+		expect(getClosestFlag("cba", ["abc"])).toBeUndefined();
 	});
 
 	it("returns undefined when the flag is a single character", () => {
