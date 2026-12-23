@@ -21,18 +21,21 @@
 npm i parse-standard-args
 ```
 
-Describe your CLI's flags with a schema, then give it your args:
+This handy helper lets your CLI's options as one object schema from any library that supports [Standard JSON Schema](https://standardschema.dev/json-schema), such as [ArkType](https://arktype.io) or [Zod](https://zod.dev).
+You can then use that schema to parse program arguments:
 
 ```ts
 import { parseStandardArgv } from "parse-standard-args";
 import { z } from "zod";
 
 const parsed = parseStandardArgv(process.argv.slice(2), {
+	description: "Greets people from the command-line. 👋",
+	examples: ["greet --name Josh --times 3"],
 	name: "greet",
 	options: z.object({
 		loud: z.boolean().default(false).meta({ short: "l" }),
 		name: z.string().describe("Who to greet"),
-		times: z.number().default(1).describe("How many times"),
+		times: z.number().int().positive().default(1).describe("How many times"),
 	}),
 	version: "1.0.0",
 });
@@ -76,12 +79,17 @@ greet 1.0.0
 
 Usage: greet [options]
 
+Greets people from the command-line. 👋
+
 Options:
   -l, --loud
-      --name <string>   Who to greet (required)
-      --times <number>  How many times (default: 1)
-  -h, --help            Show this help message
-  -v, --version         Show the version number
+      --name <string>    Who to greet (required)
+      --times <integer>  How many times (default: 1)
+  -h, --help             Show this help message
+  -v, --version          Show the version number
+
+Examples:
+  greet --name Josh --times 3
 ```
 
 ### Flags
@@ -141,7 +149,7 @@ Your editor will show the rest of the settings as you type, or you can read them
 
 ### Schema Libraries
 
-[Zod](https://zod.dev) 4.2+ and [ArkType](https://arktype.io) work as they are, and so does anything else that supports [Standard JSON Schema](https://standardschema.dev/json-schema).
+If you use Zod, you'll need version 4.2 or later.
 For [Valibot](https://valibot.dev), wrap your schemas with [`toStandardJsonSchema`](https://www.npmjs.com/package/@valibot/to-json-schema).
 
 ## Development
