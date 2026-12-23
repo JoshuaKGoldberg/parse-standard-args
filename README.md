@@ -58,6 +58,8 @@ switch (parsed.type) {
 }
 ```
 
+`parseStandardArgv` parses args with [`node:util`'s `parseArgs`](https://nodejs.org/api/util.html#utilparseargsconfig) and validates them with your schema.
+
 It won't print anything or exit for you.
 If something's wrong with the args, `parsed.text` says what to fix:
 
