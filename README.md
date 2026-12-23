@@ -21,7 +21,7 @@
 npm i parse-standard-args
 ```
 
-This handy helper lets your CLI's options as one object schema from any library that supports [Standard JSON Schema](https://standardschema.dev/json-schema), such as [ArkType](https://arktype.io) or [Zod](https://zod.dev).
+This handy helper lets you define your CLI's options as one object schema from any library that supports [Standard JSON Schema](https://standardschema.dev/json-schema), such as [ArkType](https://arktype.io) or [Zod](https://zod.dev).
 You can then use that schema to parse program arguments:
 
 ```ts
